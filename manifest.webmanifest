@@ -1,12 +1,12 @@
 {
-  "name": "beam-daily",
-  "short_name": "beam-daily",
+  "name": "Beam Daily",
+  "short_name": "Beam Daily",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
   "icons": [
     {
       "src": "./icons/app-192.png",

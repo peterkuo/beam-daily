@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="beam-daily — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="description" content="Beam Daily — Place mirrors and beam-splitting prisms to mix RGB light into target gems. Daily puzzle and custom URL builder.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="beam-daily">
-  <meta property="og:description" content="beam-daily — a simple offline counter for phones, tablets and desktops.">
-  <title>beam-daily</title>
+  <meta property="og:title" content="Beam Daily">
+  <meta property="og:description" content="Place mirrors and beam-splitting prisms to mix RGB light into target gems. Daily puzzle and custom URL builder.">
+  <title>Beam Daily</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,24 +26,102 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">beam-daily</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <strong data-text="title">Beam Daily</strong>
+        <small id="version" dir="ltr">v001 · Beta</small>
+        <small class="byline" dir="ltr">by TaiOne</small>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="soundToggle" class="icon-btn" type="button" aria-label="Sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="spk-body" d="M4 9v6h4l5 4V5L8 9H4z"/>
+            <path class="spk-wave" d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/>
+            <path class="spk-mute" d="M16 9l5 6M21 9l-5 6"/>
+          </svg>
+        </button>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <nav class="mode-bar" aria-label="Mode">
+      <button id="modeDaily" type="button" class="mode-btn active" data-text="modeDaily">Daily</button>
+      <button id="modePractice" type="button" class="mode-btn" data-text="modePractice">Practice</button>
+      <button id="modeBuild" type="button" class="mode-btn" data-text="modeBuild">Build</button>
+    </nav>
+
+    <div class="hud" aria-live="polite">
+      <span id="puzzleTag" class="hud-tag" dir="ltr"></span>
+      <span class="hud-stat"><span data-text="gems">Gems</span> <b id="gemCount" dir="ltr">0/0</b></span>
+      <span class="hud-stat"><span data-text="mirrors">Mirrors</span> <b id="mirrorCount" dir="ltr">0</b></span>
+    </div>
+
+    <div class="stage-wrap" dir="ltr">
+      <svg id="board" viewBox="0 0 600 600" role="application" aria-label="Beam Daily optical grid"></svg>
+    </div>
+
+    <div id="solvedBar" class="solved-bar" hidden>
+      <span id="solvedText" class="solved-text"></span>
+      <div class="solved-actions">
+        <button id="solvedShare" type="button" class="primary-btn" data-text="share">Share</button>
+        <button id="solvedNext" type="button" class="ghost-btn" data-text="nextPuzzle">New</button>
+      </div>
+    </div>
+
+    <div id="buildPanel" class="build-panel" hidden>
+      <div class="build-row">
+        <button id="sizeToggle" type="button" class="tool-btn" dir="ltr">6×6</button>
+        <button id="toolLaser" type="button" class="tool-btn active" data-text="toolLaser">Laser</button>
+        <button id="toolGem" type="button" class="tool-btn" data-text="toolGem">Gem</button>
+        <button id="toolWall" type="button" class="tool-btn" data-text="toolWall">Wall</button>
+        <button id="toolErase" type="button" class="tool-btn" data-text="toolErase">Erase</button>
+      </div>
+      <div class="build-row swatch-row" id="colorSwatches" dir="ltr"></div>
+      <div class="build-row">
+        <button id="buildTest" type="button" class="primary-btn" data-text="playCustom">Test</button>
+        <button id="buildCopy" type="button" class="ghost-btn" data-text="buildCopy">Copy URL</button>
+      </div>
+    </div>
+
+    <div class="action-bar" id="actionBar">
+      <button id="undo" type="button" class="act-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        <span data-text="undo">Undo</span>
+      </button>
+      <button id="reset" type="button" class="act-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        <span data-text="clear">Clear</span>
+      </button>
+      <button id="hint" type="button" class="act-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+        <span data-text="hint">Hint</span>
+      </button>
+      <button id="nextPuzzle" type="button" class="act-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+        <span data-text="nextPuzzle">New</span>
+      </button>
+      <button id="share" type="button" class="act-btn share-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg>
+        <span data-text="share">Share</span>
+      </button>
+    </div>
+
+    <p class="legend" dir="ltr" data-text="colorMixHint">R+G=Y · G+B=C · R+B=M · R+G+B=W</p>
   </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <section class="help-rules">
+      <h3 data-text="howToPlay">How to play</h3>
+      <p data-text="rulesBody"></p>
+      <p class="legend-inline" dir="ltr" data-text="colorMixHint"></p>
+    </section>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
