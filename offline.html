@@ -220,6 +220,16 @@ button:disabled {
   color: var(--muted);
   min-width: 0;
   flex-wrap: wrap;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.hud.solved {
+  background: linear-gradient(90deg, rgba(41, 232, 138, 0.16), rgba(60, 161, 255, 0.14));
+  border-color: rgba(41, 232, 138, 0.5);
+}
+
+.hud.solved .hud-tag {
+  color: #e8fff4;
 }
 
 .hud-tag {
@@ -296,38 +306,14 @@ button:disabled {
   100% { transform: scale(1); opacity: 1; }
 }
 
-/* Solved banner */
-.solved-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(90deg, rgba(41, 232, 138, 0.14), rgba(60, 161, 255, 0.14));
-  border: 1px solid rgba(41, 232, 138, 0.42);
-  flex-wrap: wrap;
-}
-
-.solved-bar[hidden], .build-panel[hidden] { display: none; }
-
-.solved-text {
-  font-weight: 700;
-  font-size: 0.94rem;
-  color: #e8fff4;
-}
-
-.solved-actions {
-  display: flex;
-  gap: 8px;
-}
+.build-panel[hidden], .action-bar[hidden], .act-btn[hidden] { display: none; }
 
 .primary-btn {
   background: #2369c9;
   border-color: #3c86ea;
   color: #fff;
   font-weight: 600;
-  padding-inline: 14px;
+  padding-inline: 12px;
 }
 
 .primary-btn:hover:not(:disabled) {
@@ -338,7 +324,13 @@ button:disabled {
   background: var(--surface-2);
   color: var(--ink);
   font-weight: 600;
-  padding-inline: 14px;
+  padding-inline: 10px;
+}
+
+.ghost-btn.confirming {
+  background: rgba(255, 66, 101, 0.2);
+  border-color: #ff4265;
+  color: #ffd7df;
 }
 
 /* Builder panel */
@@ -401,19 +393,23 @@ button:disabled {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.build-row > .primary-btn,
-.build-row > .ghost-btn {
-  flex: 1 1 120px;
+.build-actions > button {
+  flex: 1 1 0;
+  min-width: 68px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Action bar */
 .action-bar {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
   gap: 6px;
 }
 
 .act-btn {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -451,13 +447,64 @@ button:disabled {
   color: #cde3ff;
 }
 
+.act-btn.share-btn.is-primary {
+  background: #2369c9;
+  border-color: #4b94f5;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(60, 161, 255, 0.32);
+}
+
+.act-btn.share-btn.is-primary:hover:not(:disabled) {
+  background: #2c77df;
+}
+
 /* Legend */
 .legend {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   text-align: center;
   font-size: 0.76rem;
   color: var(--muted);
-  letter-spacing: 0.02em;
+}
+
+.mix-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  align-items: center;
+}
+
+.mix-eq {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: #8292ac;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot.r { background: #ff4265; }
+.dot.g { background: #29e88a; }
+.dot.b { background: #3ca1ff; }
+.dot.y { background: #ffd23f; }
+.dot.c { background: #2cf2f2; }
+.dot.m { background: #f05cff; }
+.dot.w { background: #ffffff; box-shadow: 0 0 4px rgba(255, 255, 255, 0.6); }
+
+.tap-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  color: #7c8ca8;
   overflow-wrap: anywhere;
 }
 
@@ -466,9 +513,11 @@ button:disabled {
   color: var(--muted);
 }
 
-/* Toast */
+/* Toast (Top Layer via popover="manual" with .show fallback) */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
   bottom: max(18px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translate(-50%, 10px);
@@ -488,7 +537,8 @@ button:disabled {
   text-align: center;
 }
 
-.toast.show {
+.toast.show,
+.toast:popover-open {
   opacity: 1;
   transform: translate(-50%, 0);
 }
@@ -601,7 +651,7 @@ pre {
     <header class="topbar">
       <div class="brand">
         <strong data-text="title">Beam Daily</strong>
-        <small id="version" dir="ltr">v001 · Beta</small>
+        <small id="version" dir="ltr">v002 · Beta</small>
         <small class="byline" dir="ltr">by TaiOne</small>
       </div>
       <div class="top-controls">
@@ -623,22 +673,14 @@ pre {
       <button id="modeBuild" type="button" class="mode-btn" data-text="modeBuild">Build</button>
     </nav>
 
-    <div class="hud" aria-live="polite">
+    <div id="hud" class="hud" aria-live="polite">
       <span id="puzzleTag" class="hud-tag" dir="ltr"></span>
       <span class="hud-stat"><span data-text="gems">Gems</span> <b id="gemCount" dir="ltr">0/0</b></span>
-      <span class="hud-stat"><span data-text="mirrors">Mirrors</span> <b id="mirrorCount" dir="ltr">0</b></span>
+      <span class="hud-stat"><span id="mirrorLabel" data-text="mirrors">Mirrors</span> <b id="mirrorCount" dir="ltr">0</b></span>
     </div>
 
     <div class="stage-wrap" dir="ltr">
       <svg id="board" viewBox="0 0 600 600" role="application" aria-label="Beam Daily optical grid"></svg>
-    </div>
-
-    <div id="solvedBar" class="solved-bar" hidden>
-      <span id="solvedText" class="solved-text"></span>
-      <div class="solved-actions">
-        <button id="solvedShare" type="button" class="primary-btn" data-text="share">Share</button>
-        <button id="solvedNext" type="button" class="ghost-btn" data-text="nextPuzzle">New</button>
-      </div>
     </div>
 
     <div id="buildPanel" class="build-panel" hidden>
@@ -650,7 +692,9 @@ pre {
         <button id="toolErase" type="button" class="tool-btn" data-text="toolErase">Erase</button>
       </div>
       <div class="build-row swatch-row" id="colorSwatches" dir="ltr"></div>
-      <div class="build-row">
+      <div class="build-row build-actions">
+        <button id="buildUndo" type="button" class="ghost-btn" data-text="undo" disabled>Undo</button>
+        <button id="buildClear" type="button" class="ghost-btn" data-text="clear">Clear</button>
         <button id="buildTest" type="button" class="primary-btn" data-text="playCustom">Test</button>
         <button id="buildCopy" type="button" class="ghost-btn" data-text="buildCopy">Copy URL</button>
       </div>
@@ -671,7 +715,7 @@ pre {
       </button>
       <button id="nextPuzzle" type="button" class="act-btn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
-        <span data-text="nextPuzzle">New</span>
+        <span id="nextPuzzleLabel" data-text="nextPuzzle">New</span>
       </button>
       <button id="share" type="button" class="act-btn share-btn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg>
@@ -679,10 +723,18 @@ pre {
       </button>
     </div>
 
-    <p class="legend" dir="ltr" data-text="colorMixHint">R+G=Y · G+B=C · R+B=M · R+G+B=W</p>
+    <div class="legend">
+      <div class="mix-dots" dir="ltr" aria-label="R+G=Y, G+B=C, R+B=M, R+G+B=W">
+        <span class="mix-eq"><i class="dot r"></i>+<i class="dot g"></i>=<i class="dot y"></i></span>
+        <span class="mix-eq"><i class="dot g"></i>+<i class="dot b"></i>=<i class="dot c"></i></span>
+        <span class="mix-eq"><i class="dot r"></i>+<i class="dot b"></i>=<i class="dot m"></i></span>
+        <span class="mix-eq"><i class="dot r"></i><i class="dot g"></i><i class="dot b"></i>=<i class="dot w"></i></span>
+      </div>
+      <p class="tap-hint" data-text="tapHint">Tap empty cells: / \ +</p>
+    </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">
@@ -721,7 +773,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -785,7 +837,9 @@ const messages = {
     "rulesBody": "Tap empty cells to cycle mirrors (/ \\) and 2-way splitter prisms (+). Light passes through gems and mixes additively where beams cross. Match each gem’s exact RGB color.",
     "buildNeedBoth": "Add at least 1 laser and 1 gem.",
     "buildCopy": "Copy URL",
-    "customLabel": "Custom"
+    "customLabel": "Custom",
+    "confirmClear": "Confirm?",
+    "tapHint": "Tap empty cells: / \\ +"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -845,7 +899,9 @@ const messages = {
     "rulesBody": "點擊空格依序切換鏡子（/ \\）與雙向分光稜鏡（+）。光束可穿透寶石並在重疊處進行加法混色，讓每顆寶石精準呈現目標顏色即可過關。",
     "buildNeedBoth": "請至少放置 1 個雷射與 1 顆寶石。",
     "buildCopy": "複製連結",
-    "customLabel": "自訂"
+    "customLabel": "自訂",
+    "confirmClear": "確認清空？",
+    "tapHint": "點擊空格循環放置 / \\ +"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -905,7 +961,9 @@ const messages = {
     "rulesBody": "点击空格依次切换镜子（/ \\）与双向分光棱镜（+）。光束可穿透宝石并在重叠处加法混色，让每颗宝石精准匹配目标颜色即可过关。",
     "buildNeedBoth": "请至少放置 1 个激光和 1 颗宝石。",
     "buildCopy": "复制链接",
-    "customLabel": "自定义"
+    "customLabel": "自定义",
+    "confirmClear": "确认清空？",
+    "tapHint": "点击空格循环放置 / \\ +"
   },
   "ja": {
     "name": "日本語",
@@ -965,7 +1023,9 @@ const messages = {
     "rulesBody": "マスをタップして鏡（/ \\）と2方向プリズム（+）を切り替えます。光は宝石を通り抜け、交差すると加算混色されます。すべての宝石を目標の色に揃えましょう。",
     "buildNeedBoth": "光源と宝石を1つ以上置いてください。",
     "buildCopy": "URLコピー",
-    "customLabel": "カスタム"
+    "customLabel": "カスタム",
+    "confirmClear": "消去しますか？",
+    "tapHint": "空きマスをタップ：/ \\ +"
   },
   "ko": {
     "name": "한국어",
@@ -1025,7 +1085,9 @@ const messages = {
     "rulesBody": "빈 칸을 눌러 거울(/ \\)과 양방향 프리즘(+)을 전환하세요. 빛은 보석을 통과하며 겹칠 때 가산 혼합됩니다. 모든 보석의 RGB 색상을 정확히 맞추세요.",
     "buildNeedBoth": "레이저와 보석을 최소 1개씩 놓아주세요.",
     "buildCopy": "URL 복사",
-    "customLabel": "커스텀"
+    "customLabel": "커스텀",
+    "confirmClear": "초기화?",
+    "tapHint": "빈 칸 탭: / \\ +"
   },
   "es": {
     "name": "Español",
@@ -1085,7 +1147,9 @@ const messages = {
     "rulesBody": "Toca casillas vacías para cambiar entre espejos (/ \\) y prismas (+). La luz atraviesa las gemas y se mezcla al cruzarse. Iguala el color RGB exacto de cada gema.",
     "buildNeedBoth": "Añade al menos 1 láser y 1 gema.",
     "buildCopy": "Copiar URL",
-    "customLabel": "Propio"
+    "customLabel": "Propio",
+    "confirmClear": "¿Confirmar?",
+    "tapHint": "Toca casillas vacías: / \\ +"
   },
   "pt": {
     "name": "Português",
@@ -1145,7 +1209,9 @@ const messages = {
     "rulesBody": "Toque nas casas vazias para alternar espelhos (/ \\) e prismas (+). A luz atravessa as gemas e soma as cores ao cruzar. Combine a cor RGB exata de cada gema.",
     "buildNeedBoth": "Adicione ao menos 1 laser e 1 gema.",
     "buildCopy": "Copiar URL",
-    "customLabel": "Custom"
+    "customLabel": "Custom",
+    "confirmClear": "Confirmar?",
+    "tapHint": "Toque casas vazias: / \\ +"
   },
   "fr": {
     "name": "Français",
@@ -1205,7 +1271,9 @@ const messages = {
     "rulesBody": "Touchez une case vide pour placer des miroirs (/ \\) ou un prisme (+). La lumière traverse les gemmes et s’additionne aux croisements. Obtenez la couleur RGB exacte de chaque gemme.",
     "buildNeedBoth": "Ajoutez au moins 1 laser et 1 gemme.",
     "buildCopy": "Copier URL",
-    "customLabel": "Perso"
+    "customLabel": "Perso",
+    "confirmClear": "Confirmer ?",
+    "tapHint": "Touchez une case vide : / \\ +"
   },
   "de": {
     "name": "Deutsch",
@@ -1265,7 +1333,9 @@ const messages = {
     "rulesBody": "Tippe leere Felder an, um Spiegel (/ \\) und 2-Wege-Prismen (+) zu wechseln. Strahlen passieren Steine und mischen sich additiv. Triff die exakte RGB-Farbe jedes Steins.",
     "buildNeedBoth": "Mindestens 1 Laser und 1 Stein setzen.",
     "buildCopy": "URL kopieren",
-    "customLabel": "Eigen"
+    "customLabel": "Eigen",
+    "confirmClear": "Bestätigen?",
+    "tapHint": "Leere Felder tippen: / \\ +"
   },
   "it": {
     "name": "Italiano",
@@ -1325,7 +1395,9 @@ const messages = {
     "rulesBody": "Tocca le caselle vuote per alternare specchi (/ \\) e prismi (+). La luce attraversa le gemme e si somma agli incroci. Riproduci il colore RGB esatto di ogni gemma.",
     "buildNeedBoth": "Aggiungi almeno 1 laser e 1 gemma.",
     "buildCopy": "Copia URL",
-    "customLabel": "Custom"
+    "customLabel": "Custom",
+    "confirmClear": "Conferma?",
+    "tapHint": "Tocca caselle vuote: / \\ +"
   },
   "ru": {
     "name": "Русский",
@@ -1385,7 +1457,9 @@ const messages = {
     "rulesBody": "Нажимайте на пустые клетки, чтобы ставить зеркала (/ \\) и призмы (+). Свет проходит сквозь камни и смешивается. Получите точный RGB-цвет каждого камня.",
     "buildNeedBoth": "Добавьте хотя бы 1 лазер и 1 камень.",
     "buildCopy": "Копировать URL",
-    "customLabel": "Своё"
+    "customLabel": "Своё",
+    "confirmClear": "Точно?",
+    "tapHint": "Нажмите пустую клетку: / \\ +"
   },
   "tr": {
     "name": "Türkçe",
@@ -1445,7 +1519,9 @@ const messages = {
     "rulesBody": "Ayna (/ \\) ve iki yönlü prizma (+) koymak için boş karelere dokunun. Işık taşlardan geçer ve kesiştiğinde karışır. Her taşın tam RGB rengini elde edin.",
     "buildNeedBoth": "En az 1 lazer ve 1 taş ekleyin.",
     "buildCopy": "URL Kopyala",
-    "customLabel": "Özel"
+    "customLabel": "Özel",
+    "confirmClear": "Onayla?",
+    "tapHint": "Boş karelere dokun: / \\ +"
   },
   "ar": {
     "name": "العربية",
@@ -1505,7 +1581,9 @@ const messages = {
     "rulesBody": "اضغط على المربعات الفارغة للتبديل بين المرايا (/ \\) والموشور (+). يمر الضوء عبر الجواهر ويُجمع لونياً عند التقاطع. طابق اللون RGB المطلوب لكل جوهرة.",
     "buildNeedBoth": "أضف ليزراً واحداً وجوهرة واحدة على الأقل.",
     "buildCopy": "نسخ الرابط",
-    "customLabel": "مخصص"
+    "customLabel": "مخصص",
+    "confirmClear": "تأكيد؟",
+    "tapHint": "اضغط على المربعات الفارغة: / \\ +"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1565,7 +1643,9 @@ const messages = {
     "rulesBody": "दर्पण (/ \\) और प्रिज़्म (+) लगाने के लिए खाली खाने दबाएं। रोशनी रत्नों से गुज़रकर मिलती है। हर रत्न का सटीक RGB रंग बनाएं।",
     "buildNeedBoth": "कम से कम 1 लेज़र और 1 रत्न जोड़ें।",
     "buildCopy": "URL कॉपी",
-    "customLabel": "कस्टम"
+    "customLabel": "कस्टम",
+    "confirmClear": "पुष्टि?",
+    "tapHint": "खाली खाने दबाएं: / \\ +"
   },
   "bn": {
     "name": "বাংলা",
@@ -1625,7 +1705,9 @@ const messages = {
     "rulesBody": "খালি ঘরে ট্যাপ করে আয়না (/ \\) ও প্রিজম (+) বদলান। আলো রত্নের মধ্য দিয়ে গিয়ে মিশ্রিত হয়। প্রতিটি রত্নের সঠিক RGB রঙ মেলান।",
     "buildNeedBoth": "অন্তত ১টি লেজার ও ১টি রত্ন দিন।",
     "buildCopy": "URL কপি",
-    "customLabel": "কাস্টম"
+    "customLabel": "কাস্টম",
+    "confirmClear": "নিশ্চিত?",
+    "tapHint": "খালি ঘরে ট্যাপ: / \\ +"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1685,7 +1767,9 @@ const messages = {
     "rulesBody": "Ketuk kotak kosong untuk mengganti cermin (/ \\) dan prisma (+). Cahaya menembus permata dan bercampur saat bersilangan. Cocokkan warna RGB tepat setiap permata.",
     "buildNeedBoth": "Tambahkan minimal 1 laser dan 1 permata.",
     "buildCopy": "Salin URL",
-    "customLabel": "Kustom"
+    "customLabel": "Kustom",
+    "confirmClear": "Yakin?",
+    "tapHint": "Ketuk kotak kosong: / \\ +"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1745,7 +1829,9 @@ const messages = {
     "rulesBody": "Chạm ô trống để đổi gương (/ \\) và lăng kính (+). Ánh sáng xuyên qua đá quý và pha trộn cộng tính khi giao nhau. Ghép đúng màu RGB cho từng viên đá.",
     "buildNeedBoth": "Thêm ít nhất 1 laser và 1 viên đá quý.",
     "buildCopy": "Chép URL",
-    "customLabel": "Tùy chỉnh"
+    "customLabel": "Tùy chỉnh",
+    "confirmClear": "Xác nhận?",
+    "tapHint": "Chạm ô trống: / \\ +"
   },
   "th": {
     "name": "ไทย",
@@ -1805,7 +1891,9 @@ const messages = {
     "rulesBody": "แตะช่องว่างเพื่อสลับกระจก (/ \\) และปริซึม (+) แสงผ่านอัญมณีและผสมสีแบบบวกเมื่อตัดกัน ทำให้ทุกอัญมณีตรงสี RGB ที่กำหนด",
     "buildNeedBoth": "วางเลเซอร์และอัญมณีอย่างน้อยอย่างละ 1 ชิ้น",
     "buildCopy": "คัดลอก URL",
-    "customLabel": "กำหนดเอง"
+    "customLabel": "กำหนดเอง",
+    "confirmClear": "ยืนยัน?",
+    "tapHint": "แตะช่องว่าง: / \\ +"
   }
 };
 
@@ -2618,7 +2706,7 @@ const BeamEngine = (() => {
       3: '🟨',
       4: '🟦',
       5: '🟪',
-      6: '🔹',
+      6: '💠',
       7: '⬜'
     };
 
@@ -2626,10 +2714,10 @@ const BeamEngine = (() => {
       let row = '';
       for (let c = 0; c < puzzle.size; c++) {
         const fx = fixed[r][c];
-        if (fx && fx.t === 'w') row += '▪';
+        if (fx && fx.t === 'w') row += '🧱';
         else if (fx && fx.t === 'g') {
           const hit = trace.gemHits[r][c];
-          row += hit === fx.cMask ? colorTile[fx.cMask] : '◇';
+          row += hit === fx.cMask ? colorTile[fx.cMask] : '🔳';
         } else if (fx && fx.t === 'e') {
           row += colorTile[fx.cMask];
         } else {
@@ -2637,7 +2725,7 @@ const BeamEngine = (() => {
           const m = trace.cellMask[r][c];
           if (m === 0) row += '⬛';
           else if (popcount(m) >= 2) row += '✨';
-          else row += '▫️';
+          else row += '◽';
         }
       }
       lines.push(row);
@@ -2696,6 +2784,8 @@ let buildSize = 6;
 let buildTool = 'laser'; // 'laser' | 'gem' | 'wall' | 'erase'
 let buildColor = BeamEngine.R;
 let buildDraft = null;
+let buildHistory = [];
+let clearConfirmTimer = 0;
 let toastTimer = 0;
 let audioCtx = null;
 
@@ -2710,9 +2800,37 @@ function tr(key) {
 
 function showToast(msg) {
   toastEl.textContent = msg;
+  try {
+    if (typeof toastEl.showPopover === 'function') {
+      if (!toastEl.matches(':popover-open')) toastEl.showPopover();
+    }
+  } catch {}
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1850);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove('show');
+    try {
+      if (typeof toastEl.hidePopover === 'function' && toastEl.matches(':popover-open')) {
+        toastEl.hidePopover();
+      }
+    } catch {}
+  }, 2100);
+}
+
+function resetBuildClearConfirm() {
+  clearTimeout(clearConfirmTimer);
+  clearConfirmTimer = 0;
+  const btn = el('buildClear');
+  if (btn) {
+    btn.classList.remove('confirming');
+    btn.textContent = tr('clear');
+  }
+}
+
+function pushBuildHistory() {
+  if (!buildDraft) return;
+  buildHistory.push(BeamEngine.clonePuzzle(buildDraft));
+  if (buildHistory.length > 40) buildHistory.shift();
 }
 
 // ---------- WebAudio Synthesized Sound Effects ----------
@@ -2973,7 +3091,9 @@ function enterBuild(keepDraft) {
   if (!keepDraft || !buildDraft) {
     if (puzzle && puzzle.mode === 'custom') buildDraft = BeamEngine.clonePuzzle(puzzle);
     else if (!buildDraft) buildDraft = newEmptyDraft(buildSize);
+    buildHistory = [];
   }
+  resetBuildClearConfirm();
   buildSize = buildDraft.size;
   buildTesting = false;
   mode = 'build';
@@ -2993,28 +3113,43 @@ function enterBuild(keepDraft) {
 
 function updateModeUI() {
   const isBuildEdit = mode === 'build' && !buildTesting;
+  const isCustomPlay = mode === 'build-test' || mode === 'custom';
   el('modeDaily').classList.toggle('active', mode === 'daily');
   el('modePractice').classList.toggle('active', mode === 'practice');
-  el('modeBuild').classList.toggle('active', mode === 'build' || mode === 'build-test' || mode === 'custom');
+  el('modeBuild').classList.toggle('active', mode === 'build' || isCustomPlay);
 
   el('buildPanel').hidden = !isBuildEdit;
+  el('actionBar').hidden = isBuildEdit;
   el('sizeToggle').textContent = `${buildSize}×${buildSize}`;
   el('toolLaser').classList.toggle('active', buildTool === 'laser');
   el('toolGem').classList.toggle('active', buildTool === 'gem');
   el('toolWall').classList.toggle('active', buildTool === 'wall');
   el('toolErase').classList.toggle('active', buildTool === 'erase');
 
-  el('buildTest').textContent = tr(buildTesting ? 'editBoard' : 'playCustom');
-  el('hint').disabled = isBuildEdit || !puzzle?.solution || puzzle.solution.length === 0;
-  el('nextPuzzle').disabled = isBuildEdit;
-  el('undo').disabled = isBuildEdit || historyStack.length === 0;
-  el('reset').disabled = isBuildEdit ? false : (count === 0);
+  el('buildTest').textContent = tr('playCustom');
+  el('buildUndo').disabled = buildHistory.length === 0;
+  const hasDraftItems = buildDraft && (buildDraft.emitters.length + buildDraft.gems.length + buildDraft.walls.length) > 0;
+  el('buildClear').disabled = !hasDraftItems;
 
-  if (mode === 'build-test') {
-    el('buildPanel').hidden = true;
-    el('solvedNext').textContent = tr('editBoard');
+  el('hint').disabled = isBuildEdit || !puzzle?.solution || puzzle.solution.length === 0;
+  el('undo').disabled = isBuildEdit || historyStack.length === 0;
+  el('reset').disabled = isBuildEdit || count === 0;
+
+  // Next / Edit button adapts cleanly to current mode (never duplicates or jumps unexpectedly)
+  const nextBtn = el('nextPuzzle');
+  const nextLabel = el('nextPuzzleLabel');
+  if (isCustomPlay) {
+    nextBtn.hidden = false;
+    nextBtn.disabled = false;
+    nextLabel.textContent = tr('editBoard');
+  } else if (mode === 'daily') {
+    nextBtn.hidden = !hasPlayedSolved;
+    nextBtn.disabled = false;
+    nextLabel.textContent = tr('modePractice');
   } else {
-    el('solvedNext').textContent = tr('nextPuzzle');
+    nextBtn.hidden = false;
+    nextBtn.disabled = isBuildEdit;
+    nextLabel.textContent = tr('nextPuzzle');
   }
 }
 
@@ -3090,34 +3225,46 @@ function updateHudAndRender(playSounds) {
   }
 
   const isBuildEdit = mode === 'build' && !buildTesting;
-  if (trace.solved && !isBuildEdit) {
+  const isSolved = trace.solved && !isBuildEdit;
+  const isPar = isSolved && puzzle.par > 0 && used <= puzzle.par;
+
+  if (isSolved) {
     if (!hasPlayedSolved && playSounds) {
-      const isPar = puzzle.par > 0 && used <= puzzle.par;
       playSolved(isPar);
       if (mode === 'daily') saveDailySolved(puzzle.id, used, puzzle.par);
       if (mode === 'build-test') {
         buildDraft.par = used;
         puzzle.par = used;
       }
+      const msg = isPar
+        ? `${tr('solvedTitle')} · ★ ${tr('solvedPar')}`
+        : `${tr('solvedTitle')} · ${used}${puzzle.par ? ' (Par ' + puzzle.par + ')' : ''}`;
+      showToast(msg);
     }
     hasPlayedSolved = true;
-    const isPar = puzzle.par > 0 && used <= puzzle.par;
-    el('solvedBar').hidden = false;
-    el('solvedText').textContent = isPar
-      ? `${tr('solvedTitle')} · ${tr('solvedPar')}`
-      : `${tr('solvedTitle')} · ${used}${puzzle.par ? '/' + puzzle.par : ''}`;
   } else {
-    if (!trace.solved) hasPlayedSolved = false;
-    el('solvedBar').hidden = true;
+    hasPlayedSolved = false;
   }
 
   prevLitSet = nowLitSet;
 
-  // HUD text
+  // HUD text (zero layout shift: solved badge integrates directly into HUD & highlights Share)
+  el('hud').classList.toggle('solved', isSolved);
+  el('share').classList.toggle('is-primary', isSolved);
+
   let tag = '';
-  if (mode === 'daily') {
+  if (isSolved) {
+    tag = isPar
+      ? `★ ${tr('solvedTitle')} · ${tr('solvedPar')}`
+      : `✓ ${tr('solvedTitle')}`;
+  } else if (mode === 'daily') {
     const rec = getDailySolved(puzzle.id);
-    tag = puzzle.id + (rec ? ` ✓` : '');
+    if (rec) {
+      const recStar = rec.par > 0 && rec.used <= rec.par ? ' ★' : '';
+      tag = `${puzzle.id} ✓ ${rec.used}${rec.par ? '/' + rec.par : ''}${recStar}`;
+    } else {
+      tag = puzzle.id;
+    }
   } else if (mode === 'practice') {
     tag = `${tr('modePractice')} ${puzzle.id}`;
   } else if (mode === 'custom' || mode === 'build-test') {
@@ -3128,15 +3275,14 @@ function updateHudAndRender(playSounds) {
   el('puzzleTag').textContent = tag;
 
   el('gemCount').textContent = `${trace.litCount}/${puzzle.gems.length}`;
-  el('gemCount').parentElement.classList.toggle('ok', trace.solved && !isBuildEdit);
+  el('gemCount').parentElement.classList.toggle('ok', isSolved);
 
-  const parStr = puzzle.par > 0 ? `${used}/${puzzle.par}` : String(used);
-  el('mirrorCount').textContent = isBuildEdit ? `${puzzle.emitters.length}/${puzzle.gems.length}` : parStr;
-  el('mirrorCount').parentElement.classList.toggle('ok', !isBuildEdit && trace.solved && puzzle.par > 0 && used <= puzzle.par);
+  el('mirrorLabel').textContent = tr(isBuildEdit ? 'toolLaser' : 'mirrors');
+  const parStr = puzzle.par > 0 ? `${used} (Par ${puzzle.par})` : String(used);
+  el('mirrorCount').textContent = isBuildEdit ? String(puzzle.emitters.length) : parStr;
+  el('mirrorCount').parentElement.classList.toggle('ok', isPar);
 
-  el('undo').disabled = isBuildEdit || historyStack.length === 0;
-  el('reset').disabled = !isBuildEdit && used === 0;
-
+  updateModeUI();
   renderBoard(trace, newlyLit.map(x => x.k));
 }
 
@@ -3344,6 +3490,20 @@ function drawEmitter(layer, cx, cy, cellSize, dir, cMask) {
     fill: '#ffffff', opacity: 0.85
   }));
   layer.append(g);
+
+  // Colorblind-friendly R/G/B component dots matching drawGem
+  const reqBits = [BeamEngine.R, BeamEngine.G, BeamEngine.B].filter(b => cMask & b);
+  const dotY = cy + r * 1.05 + 3.5;
+  const spread = 8;
+  reqBits.forEach((bit, idx) => {
+    const dx = (idx - (reqBits.length - 1) / 2) * spread;
+    layer.append(svgEl('circle', {
+      cx: cx + dx, cy: dotY, r: 2.7,
+      fill: BeamEngine.COLOR_HEX[bit],
+      stroke: '#0b0e14',
+      'stroke-width': 0.9
+    }));
+  });
 }
 
 function drawGem(layer, cx, cy, cellSize, targetMask, hitMask, pulse) {
@@ -3502,7 +3662,11 @@ function handleCellClick(r, c) {
 
 function handleCellRightClick(r, c) {
   if (mode === 'build' && !buildTesting) {
+    if (!fixedMap[r][c]) return;
+    resetBuildClearConfirm();
+    pushBuildHistory();
     removeDraftCell(r, c);
+    buildDraft.par = 0;
     puzzle = BeamEngine.clonePuzzle(buildDraft);
     fixedMap = BeamEngine.buildFixedMap(puzzle);
     playOpticClick('');
@@ -3544,6 +3708,8 @@ function removeDraftCell(r, c) {
 }
 
 function handleBuildEdit(r, c) {
+  resetBuildClearConfirm();
+  pushBuildHistory();
   if (buildTool === 'erase') {
     removeDraftCell(r, c);
     playOpticClick('');
@@ -3555,8 +3721,8 @@ function handleBuildEdit(r, c) {
   } else if (buildTool === 'laser') {
     const existing = buildDraft.emitters.find(x => x.r === r && x.c === c);
     if (existing && existing.cMask === buildColor) {
-      if (existing.d < 3) existing.d++;
-      else removeDraftCell(r, c);
+      // Full 4-way rotation cycle (delete via Erase tool or right-click)
+      existing.d = (existing.d + 1) % 4;
       playOpticClick('/');
     } else if (existing) {
       existing.cMask = buildColor;
@@ -3606,15 +3772,6 @@ el('undo').onclick = () => {
 };
 
 el('reset').onclick = () => {
-  if (mode === 'build' && !buildTesting) {
-    buildDraft = { size: buildSize, par: 0, mode: 'build', id: 'build', emitters: [], gems: [], walls: [], solution: null };
-    puzzle = BeamEngine.clonePuzzle(buildDraft);
-    fixedMap = BeamEngine.buildFixedMap(puzzle);
-    opticsGrid = BeamEngine.createEmptyGrid(buildSize);
-    playOpticClick('');
-    updateHudAndRender(false);
-    return;
-  }
   if (count === 0) return;
   historyStack.push(snapshotGrid());
   opticsGrid = BeamEngine.createEmptyGrid(puzzle.size);
@@ -3637,11 +3794,7 @@ el('hint').onclick = () => {
 };
 
 el('nextPuzzle').onclick = () => {
-  loadPractice();
-};
-
-el('solvedNext').onclick = () => {
-  if (mode === 'build-test') {
+  if (mode === 'build-test' || mode === 'custom') {
     buildTesting = false;
     enterBuild(true);
     return;
@@ -3650,9 +3803,44 @@ el('solvedNext').onclick = () => {
 };
 
 // Builder controls
+el('buildUndo').onclick = () => {
+  if (!buildHistory.length) return;
+  resetBuildClearConfirm();
+  buildDraft = buildHistory.pop();
+  buildSize = buildDraft.size;
+  puzzle = BeamEngine.clonePuzzle(buildDraft);
+  fixedMap = BeamEngine.buildFixedMap(puzzle);
+  opticsGrid = BeamEngine.createEmptyGrid(buildSize);
+  playOpticClick('');
+  updateHudAndRender(false);
+};
+
+el('buildClear').onclick = () => {
+  const btn = el('buildClear');
+  if (!btn.classList.contains('confirming')) {
+    btn.classList.add('confirming');
+    btn.textContent = tr('confirmClear');
+    clearTimeout(clearConfirmTimer);
+    clearConfirmTimer = setTimeout(resetBuildClearConfirm, 2600);
+    playSoftBump();
+    return;
+  }
+  resetBuildClearConfirm();
+  pushBuildHistory();
+  buildDraft = { size: buildSize, par: 0, mode: 'build', id: 'build', emitters: [], gems: [], walls: [], solution: null };
+  puzzle = BeamEngine.clonePuzzle(buildDraft);
+  fixedMap = BeamEngine.buildFixedMap(puzzle);
+  opticsGrid = BeamEngine.createEmptyGrid(buildSize);
+  playOpticClick('');
+  updateHudAndRender(false);
+};
+
 el('sizeToggle').onclick = () => {
+  resetBuildClearConfirm();
+  pushBuildHistory();
   buildSize = buildSize === 6 ? 7 : 6;
   buildDraft.size = buildSize;
+  buildDraft.par = 0;
   buildDraft.emitters = buildDraft.emitters.filter(x => x.r < buildSize && x.c < buildSize);
   buildDraft.gems = buildDraft.gems.filter(x => x.r < buildSize && x.c < buildSize);
   buildDraft.walls = buildDraft.walls.filter(x => x.r < buildSize && x.c < buildSize);
@@ -3721,6 +3909,10 @@ el('buildCopy').onclick = async () => {
     playSoftBump();
     return;
   }
+  if (!buildDraft.par) {
+    const quickSol = BeamEngine.findSmallerSolution(buildDraft, 4, 350);
+    if (quickSol && quickSol.length > 0) buildDraft.par = quickSol.length;
+  }
   const url = makeCustomShareUrl(buildDraft);
   if (location.protocol !== 'file:') {
     const code = BeamEngine.encodePuzzle(buildDraft);
@@ -3748,7 +3940,6 @@ async function shareCurrent() {
 }
 
 el('share').onclick = shareCurrent;
-el('solvedShare').onclick = shareCurrent;
 
 // ---------- Boot ----------
 function initFromLocation() {

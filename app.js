@@ -35,6 +35,8 @@ let buildSize = 6;
 let buildTool = 'laser'; // 'laser' | 'gem' | 'wall' | 'erase'
 let buildColor = BeamEngine.R;
 let buildDraft = null;
+let buildHistory = [];
+let clearConfirmTimer = 0;
 let toastTimer = 0;
 let audioCtx = null;
 
@@ -49,9 +51,37 @@ function tr(key) {
 
 function showToast(msg) {
   toastEl.textContent = msg;
+  try {
+    if (typeof toastEl.showPopover === 'function') {
+      if (!toastEl.matches(':popover-open')) toastEl.showPopover();
+    }
+  } catch {}
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1850);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove('show');
+    try {
+      if (typeof toastEl.hidePopover === 'function' && toastEl.matches(':popover-open')) {
+        toastEl.hidePopover();
+      }
+    } catch {}
+  }, 2100);
+}
+
+function resetBuildClearConfirm() {
+  clearTimeout(clearConfirmTimer);
+  clearConfirmTimer = 0;
+  const btn = el('buildClear');
+  if (btn) {
+    btn.classList.remove('confirming');
+    btn.textContent = tr('clear');
+  }
+}
+
+function pushBuildHistory() {
+  if (!buildDraft) return;
+  buildHistory.push(BeamEngine.clonePuzzle(buildDraft));
+  if (buildHistory.length > 40) buildHistory.shift();
 }
 
 // ---------- WebAudio Synthesized Sound Effects ----------
@@ -312,7 +342,9 @@ function enterBuild(keepDraft) {
   if (!keepDraft || !buildDraft) {
     if (puzzle && puzzle.mode === 'custom') buildDraft = BeamEngine.clonePuzzle(puzzle);
     else if (!buildDraft) buildDraft = newEmptyDraft(buildSize);
+    buildHistory = [];
   }
+  resetBuildClearConfirm();
   buildSize = buildDraft.size;
   buildTesting = false;
   mode = 'build';
@@ -332,28 +364,43 @@ function enterBuild(keepDraft) {
 
 function updateModeUI() {
   const isBuildEdit = mode === 'build' && !buildTesting;
+  const isCustomPlay = mode === 'build-test' || mode === 'custom';
   el('modeDaily').classList.toggle('active', mode === 'daily');
   el('modePractice').classList.toggle('active', mode === 'practice');
-  el('modeBuild').classList.toggle('active', mode === 'build' || mode === 'build-test' || mode === 'custom');
+  el('modeBuild').classList.toggle('active', mode === 'build' || isCustomPlay);
 
   el('buildPanel').hidden = !isBuildEdit;
+  el('actionBar').hidden = isBuildEdit;
   el('sizeToggle').textContent = `${buildSize}×${buildSize}`;
   el('toolLaser').classList.toggle('active', buildTool === 'laser');
   el('toolGem').classList.toggle('active', buildTool === 'gem');
   el('toolWall').classList.toggle('active', buildTool === 'wall');
   el('toolErase').classList.toggle('active', buildTool === 'erase');
 
-  el('buildTest').textContent = tr(buildTesting ? 'editBoard' : 'playCustom');
-  el('hint').disabled = isBuildEdit || !puzzle?.solution || puzzle.solution.length === 0;
-  el('nextPuzzle').disabled = isBuildEdit;
-  el('undo').disabled = isBuildEdit || historyStack.length === 0;
-  el('reset').disabled = isBuildEdit ? false : (count === 0);
+  el('buildTest').textContent = tr('playCustom');
+  el('buildUndo').disabled = buildHistory.length === 0;
+  const hasDraftItems = buildDraft && (buildDraft.emitters.length + buildDraft.gems.length + buildDraft.walls.length) > 0;
+  el('buildClear').disabled = !hasDraftItems;
 
-  if (mode === 'build-test') {
-    el('buildPanel').hidden = true;
-    el('solvedNext').textContent = tr('editBoard');
+  el('hint').disabled = isBuildEdit || !puzzle?.solution || puzzle.solution.length === 0;
+  el('undo').disabled = isBuildEdit || historyStack.length === 0;
+  el('reset').disabled = isBuildEdit || count === 0;
+
+  // Next / Edit button adapts cleanly to current mode (never duplicates or jumps unexpectedly)
+  const nextBtn = el('nextPuzzle');
+  const nextLabel = el('nextPuzzleLabel');
+  if (isCustomPlay) {
+    nextBtn.hidden = false;
+    nextBtn.disabled = false;
+    nextLabel.textContent = tr('editBoard');
+  } else if (mode === 'daily') {
+    nextBtn.hidden = !hasPlayedSolved;
+    nextBtn.disabled = false;
+    nextLabel.textContent = tr('modePractice');
   } else {
-    el('solvedNext').textContent = tr('nextPuzzle');
+    nextBtn.hidden = false;
+    nextBtn.disabled = isBuildEdit;
+    nextLabel.textContent = tr('nextPuzzle');
   }
 }
 
@@ -429,34 +476,46 @@ function updateHudAndRender(playSounds) {
   }
 
   const isBuildEdit = mode === 'build' && !buildTesting;
-  if (trace.solved && !isBuildEdit) {
+  const isSolved = trace.solved && !isBuildEdit;
+  const isPar = isSolved && puzzle.par > 0 && used <= puzzle.par;
+
+  if (isSolved) {
     if (!hasPlayedSolved && playSounds) {
-      const isPar = puzzle.par > 0 && used <= puzzle.par;
       playSolved(isPar);
       if (mode === 'daily') saveDailySolved(puzzle.id, used, puzzle.par);
       if (mode === 'build-test') {
         buildDraft.par = used;
         puzzle.par = used;
       }
+      const msg = isPar
+        ? `${tr('solvedTitle')} · ★ ${tr('solvedPar')}`
+        : `${tr('solvedTitle')} · ${used}${puzzle.par ? ' (Par ' + puzzle.par + ')' : ''}`;
+      showToast(msg);
     }
     hasPlayedSolved = true;
-    const isPar = puzzle.par > 0 && used <= puzzle.par;
-    el('solvedBar').hidden = false;
-    el('solvedText').textContent = isPar
-      ? `${tr('solvedTitle')} · ${tr('solvedPar')}`
-      : `${tr('solvedTitle')} · ${used}${puzzle.par ? '/' + puzzle.par : ''}`;
   } else {
-    if (!trace.solved) hasPlayedSolved = false;
-    el('solvedBar').hidden = true;
+    hasPlayedSolved = false;
   }
 
   prevLitSet = nowLitSet;
 
-  // HUD text
+  // HUD text (zero layout shift: solved badge integrates directly into HUD & highlights Share)
+  el('hud').classList.toggle('solved', isSolved);
+  el('share').classList.toggle('is-primary', isSolved);
+
   let tag = '';
-  if (mode === 'daily') {
+  if (isSolved) {
+    tag = isPar
+      ? `★ ${tr('solvedTitle')} · ${tr('solvedPar')}`
+      : `✓ ${tr('solvedTitle')}`;
+  } else if (mode === 'daily') {
     const rec = getDailySolved(puzzle.id);
-    tag = puzzle.id + (rec ? ` ✓` : '');
+    if (rec) {
+      const recStar = rec.par > 0 && rec.used <= rec.par ? ' ★' : '';
+      tag = `${puzzle.id} ✓ ${rec.used}${rec.par ? '/' + rec.par : ''}${recStar}`;
+    } else {
+      tag = puzzle.id;
+    }
   } else if (mode === 'practice') {
     tag = `${tr('modePractice')} ${puzzle.id}`;
   } else if (mode === 'custom' || mode === 'build-test') {
@@ -467,15 +526,14 @@ function updateHudAndRender(playSounds) {
   el('puzzleTag').textContent = tag;
 
   el('gemCount').textContent = `${trace.litCount}/${puzzle.gems.length}`;
-  el('gemCount').parentElement.classList.toggle('ok', trace.solved && !isBuildEdit);
+  el('gemCount').parentElement.classList.toggle('ok', isSolved);
 
-  const parStr = puzzle.par > 0 ? `${used}/${puzzle.par}` : String(used);
-  el('mirrorCount').textContent = isBuildEdit ? `${puzzle.emitters.length}/${puzzle.gems.length}` : parStr;
-  el('mirrorCount').parentElement.classList.toggle('ok', !isBuildEdit && trace.solved && puzzle.par > 0 && used <= puzzle.par);
+  el('mirrorLabel').textContent = tr(isBuildEdit ? 'toolLaser' : 'mirrors');
+  const parStr = puzzle.par > 0 ? `${used} (Par ${puzzle.par})` : String(used);
+  el('mirrorCount').textContent = isBuildEdit ? String(puzzle.emitters.length) : parStr;
+  el('mirrorCount').parentElement.classList.toggle('ok', isPar);
 
-  el('undo').disabled = isBuildEdit || historyStack.length === 0;
-  el('reset').disabled = !isBuildEdit && used === 0;
-
+  updateModeUI();
   renderBoard(trace, newlyLit.map(x => x.k));
 }
 
@@ -683,6 +741,20 @@ function drawEmitter(layer, cx, cy, cellSize, dir, cMask) {
     fill: '#ffffff', opacity: 0.85
   }));
   layer.append(g);
+
+  // Colorblind-friendly R/G/B component dots matching drawGem
+  const reqBits = [BeamEngine.R, BeamEngine.G, BeamEngine.B].filter(b => cMask & b);
+  const dotY = cy + r * 1.05 + 3.5;
+  const spread = 8;
+  reqBits.forEach((bit, idx) => {
+    const dx = (idx - (reqBits.length - 1) / 2) * spread;
+    layer.append(svgEl('circle', {
+      cx: cx + dx, cy: dotY, r: 2.7,
+      fill: BeamEngine.COLOR_HEX[bit],
+      stroke: '#0b0e14',
+      'stroke-width': 0.9
+    }));
+  });
 }
 
 function drawGem(layer, cx, cy, cellSize, targetMask, hitMask, pulse) {
@@ -841,7 +913,11 @@ function handleCellClick(r, c) {
 
 function handleCellRightClick(r, c) {
   if (mode === 'build' && !buildTesting) {
+    if (!fixedMap[r][c]) return;
+    resetBuildClearConfirm();
+    pushBuildHistory();
     removeDraftCell(r, c);
+    buildDraft.par = 0;
     puzzle = BeamEngine.clonePuzzle(buildDraft);
     fixedMap = BeamEngine.buildFixedMap(puzzle);
     playOpticClick('');
@@ -883,6 +959,8 @@ function removeDraftCell(r, c) {
 }
 
 function handleBuildEdit(r, c) {
+  resetBuildClearConfirm();
+  pushBuildHistory();
   if (buildTool === 'erase') {
     removeDraftCell(r, c);
     playOpticClick('');
@@ -894,8 +972,8 @@ function handleBuildEdit(r, c) {
   } else if (buildTool === 'laser') {
     const existing = buildDraft.emitters.find(x => x.r === r && x.c === c);
     if (existing && existing.cMask === buildColor) {
-      if (existing.d < 3) existing.d++;
-      else removeDraftCell(r, c);
+      // Full 4-way rotation cycle (delete via Erase tool or right-click)
+      existing.d = (existing.d + 1) % 4;
       playOpticClick('/');
     } else if (existing) {
       existing.cMask = buildColor;
@@ -945,15 +1023,6 @@ el('undo').onclick = () => {
 };
 
 el('reset').onclick = () => {
-  if (mode === 'build' && !buildTesting) {
-    buildDraft = { size: buildSize, par: 0, mode: 'build', id: 'build', emitters: [], gems: [], walls: [], solution: null };
-    puzzle = BeamEngine.clonePuzzle(buildDraft);
-    fixedMap = BeamEngine.buildFixedMap(puzzle);
-    opticsGrid = BeamEngine.createEmptyGrid(buildSize);
-    playOpticClick('');
-    updateHudAndRender(false);
-    return;
-  }
   if (count === 0) return;
   historyStack.push(snapshotGrid());
   opticsGrid = BeamEngine.createEmptyGrid(puzzle.size);
@@ -976,11 +1045,7 @@ el('hint').onclick = () => {
 };
 
 el('nextPuzzle').onclick = () => {
-  loadPractice();
-};
-
-el('solvedNext').onclick = () => {
-  if (mode === 'build-test') {
+  if (mode === 'build-test' || mode === 'custom') {
     buildTesting = false;
     enterBuild(true);
     return;
@@ -989,9 +1054,44 @@ el('solvedNext').onclick = () => {
 };
 
 // Builder controls
+el('buildUndo').onclick = () => {
+  if (!buildHistory.length) return;
+  resetBuildClearConfirm();
+  buildDraft = buildHistory.pop();
+  buildSize = buildDraft.size;
+  puzzle = BeamEngine.clonePuzzle(buildDraft);
+  fixedMap = BeamEngine.buildFixedMap(puzzle);
+  opticsGrid = BeamEngine.createEmptyGrid(buildSize);
+  playOpticClick('');
+  updateHudAndRender(false);
+};
+
+el('buildClear').onclick = () => {
+  const btn = el('buildClear');
+  if (!btn.classList.contains('confirming')) {
+    btn.classList.add('confirming');
+    btn.textContent = tr('confirmClear');
+    clearTimeout(clearConfirmTimer);
+    clearConfirmTimer = setTimeout(resetBuildClearConfirm, 2600);
+    playSoftBump();
+    return;
+  }
+  resetBuildClearConfirm();
+  pushBuildHistory();
+  buildDraft = { size: buildSize, par: 0, mode: 'build', id: 'build', emitters: [], gems: [], walls: [], solution: null };
+  puzzle = BeamEngine.clonePuzzle(buildDraft);
+  fixedMap = BeamEngine.buildFixedMap(puzzle);
+  opticsGrid = BeamEngine.createEmptyGrid(buildSize);
+  playOpticClick('');
+  updateHudAndRender(false);
+};
+
 el('sizeToggle').onclick = () => {
+  resetBuildClearConfirm();
+  pushBuildHistory();
   buildSize = buildSize === 6 ? 7 : 6;
   buildDraft.size = buildSize;
+  buildDraft.par = 0;
   buildDraft.emitters = buildDraft.emitters.filter(x => x.r < buildSize && x.c < buildSize);
   buildDraft.gems = buildDraft.gems.filter(x => x.r < buildSize && x.c < buildSize);
   buildDraft.walls = buildDraft.walls.filter(x => x.r < buildSize && x.c < buildSize);
@@ -1060,6 +1160,10 @@ el('buildCopy').onclick = async () => {
     playSoftBump();
     return;
   }
+  if (!buildDraft.par) {
+    const quickSol = BeamEngine.findSmallerSolution(buildDraft, 4, 350);
+    if (quickSol && quickSol.length > 0) buildDraft.par = quickSol.length;
+  }
   const url = makeCustomShareUrl(buildDraft);
   if (location.protocol !== 'file:') {
     const code = BeamEngine.encodePuzzle(buildDraft);
@@ -1087,7 +1191,6 @@ async function shareCurrent() {
 }
 
 el('share').onclick = shareCurrent;
-el('solvedShare').onclick = shareCurrent;
 
 // ---------- Boot ----------
 function initFromLocation() {

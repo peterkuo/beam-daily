@@ -59,7 +59,9 @@ const messages = {
     "rulesBody": "Tap empty cells to cycle mirrors (/ \\) and 2-way splitter prisms (+). Light passes through gems and mixes additively where beams cross. Match each gem’s exact RGB color.",
     "buildNeedBoth": "Add at least 1 laser and 1 gem.",
     "buildCopy": "Copy URL",
-    "customLabel": "Custom"
+    "customLabel": "Custom",
+    "confirmClear": "Confirm?",
+    "tapHint": "Tap empty cells: / \\ +"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -119,7 +121,9 @@ const messages = {
     "rulesBody": "點擊空格依序切換鏡子（/ \\）與雙向分光稜鏡（+）。光束可穿透寶石並在重疊處進行加法混色，讓每顆寶石精準呈現目標顏色即可過關。",
     "buildNeedBoth": "請至少放置 1 個雷射與 1 顆寶石。",
     "buildCopy": "複製連結",
-    "customLabel": "自訂"
+    "customLabel": "自訂",
+    "confirmClear": "確認清空？",
+    "tapHint": "點擊空格循環放置 / \\ +"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -179,7 +183,9 @@ const messages = {
     "rulesBody": "点击空格依次切换镜子（/ \\）与双向分光棱镜（+）。光束可穿透宝石并在重叠处加法混色，让每颗宝石精准匹配目标颜色即可过关。",
     "buildNeedBoth": "请至少放置 1 个激光和 1 颗宝石。",
     "buildCopy": "复制链接",
-    "customLabel": "自定义"
+    "customLabel": "自定义",
+    "confirmClear": "确认清空？",
+    "tapHint": "点击空格循环放置 / \\ +"
   },
   "ja": {
     "name": "日本語",
@@ -239,7 +245,9 @@ const messages = {
     "rulesBody": "マスをタップして鏡（/ \\）と2方向プリズム（+）を切り替えます。光は宝石を通り抜け、交差すると加算混色されます。すべての宝石を目標の色に揃えましょう。",
     "buildNeedBoth": "光源と宝石を1つ以上置いてください。",
     "buildCopy": "URLコピー",
-    "customLabel": "カスタム"
+    "customLabel": "カスタム",
+    "confirmClear": "消去しますか？",
+    "tapHint": "空きマスをタップ：/ \\ +"
   },
   "ko": {
     "name": "한국어",
@@ -299,7 +307,9 @@ const messages = {
     "rulesBody": "빈 칸을 눌러 거울(/ \\)과 양방향 프리즘(+)을 전환하세요. 빛은 보석을 통과하며 겹칠 때 가산 혼합됩니다. 모든 보석의 RGB 색상을 정확히 맞추세요.",
     "buildNeedBoth": "레이저와 보석을 최소 1개씩 놓아주세요.",
     "buildCopy": "URL 복사",
-    "customLabel": "커스텀"
+    "customLabel": "커스텀",
+    "confirmClear": "초기화?",
+    "tapHint": "빈 칸 탭: / \\ +"
   },
   "es": {
     "name": "Español",
@@ -359,7 +369,9 @@ const messages = {
     "rulesBody": "Toca casillas vacías para cambiar entre espejos (/ \\) y prismas (+). La luz atraviesa las gemas y se mezcla al cruzarse. Iguala el color RGB exacto de cada gema.",
     "buildNeedBoth": "Añade al menos 1 láser y 1 gema.",
     "buildCopy": "Copiar URL",
-    "customLabel": "Propio"
+    "customLabel": "Propio",
+    "confirmClear": "¿Confirmar?",
+    "tapHint": "Toca casillas vacías: / \\ +"
   },
   "pt": {
     "name": "Português",
@@ -419,7 +431,9 @@ const messages = {
     "rulesBody": "Toque nas casas vazias para alternar espelhos (/ \\) e prismas (+). A luz atravessa as gemas e soma as cores ao cruzar. Combine a cor RGB exata de cada gema.",
     "buildNeedBoth": "Adicione ao menos 1 laser e 1 gema.",
     "buildCopy": "Copiar URL",
-    "customLabel": "Custom"
+    "customLabel": "Custom",
+    "confirmClear": "Confirmar?",
+    "tapHint": "Toque casas vazias: / \\ +"
   },
   "fr": {
     "name": "Français",
@@ -479,7 +493,9 @@ const messages = {
     "rulesBody": "Touchez une case vide pour placer des miroirs (/ \\) ou un prisme (+). La lumière traverse les gemmes et s’additionne aux croisements. Obtenez la couleur RGB exacte de chaque gemme.",
     "buildNeedBoth": "Ajoutez au moins 1 laser et 1 gemme.",
     "buildCopy": "Copier URL",
-    "customLabel": "Perso"
+    "customLabel": "Perso",
+    "confirmClear": "Confirmer ?",
+    "tapHint": "Touchez une case vide : / \\ +"
   },
   "de": {
     "name": "Deutsch",
@@ -539,7 +555,9 @@ const messages = {
     "rulesBody": "Tippe leere Felder an, um Spiegel (/ \\) und 2-Wege-Prismen (+) zu wechseln. Strahlen passieren Steine und mischen sich additiv. Triff die exakte RGB-Farbe jedes Steins.",
     "buildNeedBoth": "Mindestens 1 Laser und 1 Stein setzen.",
     "buildCopy": "URL kopieren",
-    "customLabel": "Eigen"
+    "customLabel": "Eigen",
+    "confirmClear": "Bestätigen?",
+    "tapHint": "Leere Felder tippen: / \\ +"
   },
   "it": {
     "name": "Italiano",
@@ -599,7 +617,9 @@ const messages = {
     "rulesBody": "Tocca le caselle vuote per alternare specchi (/ \\) e prismi (+). La luce attraversa le gemme e si somma agli incroci. Riproduci il colore RGB esatto di ogni gemma.",
     "buildNeedBoth": "Aggiungi almeno 1 laser e 1 gemma.",
     "buildCopy": "Copia URL",
-    "customLabel": "Custom"
+    "customLabel": "Custom",
+    "confirmClear": "Conferma?",
+    "tapHint": "Tocca caselle vuote: / \\ +"
   },
   "ru": {
     "name": "Русский",
@@ -659,7 +679,9 @@ const messages = {
     "rulesBody": "Нажимайте на пустые клетки, чтобы ставить зеркала (/ \\) и призмы (+). Свет проходит сквозь камни и смешивается. Получите точный RGB-цвет каждого камня.",
     "buildNeedBoth": "Добавьте хотя бы 1 лазер и 1 камень.",
     "buildCopy": "Копировать URL",
-    "customLabel": "Своё"
+    "customLabel": "Своё",
+    "confirmClear": "Точно?",
+    "tapHint": "Нажмите пустую клетку: / \\ +"
   },
   "tr": {
     "name": "Türkçe",
@@ -719,7 +741,9 @@ const messages = {
     "rulesBody": "Ayna (/ \\) ve iki yönlü prizma (+) koymak için boş karelere dokunun. Işık taşlardan geçer ve kesiştiğinde karışır. Her taşın tam RGB rengini elde edin.",
     "buildNeedBoth": "En az 1 lazer ve 1 taş ekleyin.",
     "buildCopy": "URL Kopyala",
-    "customLabel": "Özel"
+    "customLabel": "Özel",
+    "confirmClear": "Onayla?",
+    "tapHint": "Boş karelere dokun: / \\ +"
   },
   "ar": {
     "name": "العربية",
@@ -779,7 +803,9 @@ const messages = {
     "rulesBody": "اضغط على المربعات الفارغة للتبديل بين المرايا (/ \\) والموشور (+). يمر الضوء عبر الجواهر ويُجمع لونياً عند التقاطع. طابق اللون RGB المطلوب لكل جوهرة.",
     "buildNeedBoth": "أضف ليزراً واحداً وجوهرة واحدة على الأقل.",
     "buildCopy": "نسخ الرابط",
-    "customLabel": "مخصص"
+    "customLabel": "مخصص",
+    "confirmClear": "تأكيد؟",
+    "tapHint": "اضغط على المربعات الفارغة: / \\ +"
   },
   "hi": {
     "name": "हिन्दी",
@@ -839,7 +865,9 @@ const messages = {
     "rulesBody": "दर्पण (/ \\) और प्रिज़्म (+) लगाने के लिए खाली खाने दबाएं। रोशनी रत्नों से गुज़रकर मिलती है। हर रत्न का सटीक RGB रंग बनाएं।",
     "buildNeedBoth": "कम से कम 1 लेज़र और 1 रत्न जोड़ें।",
     "buildCopy": "URL कॉपी",
-    "customLabel": "कस्टम"
+    "customLabel": "कस्टम",
+    "confirmClear": "पुष्टि?",
+    "tapHint": "खाली खाने दबाएं: / \\ +"
   },
   "bn": {
     "name": "বাংলা",
@@ -899,7 +927,9 @@ const messages = {
     "rulesBody": "খালি ঘরে ট্যাপ করে আয়না (/ \\) ও প্রিজম (+) বদলান। আলো রত্নের মধ্য দিয়ে গিয়ে মিশ্রিত হয়। প্রতিটি রত্নের সঠিক RGB রঙ মেলান।",
     "buildNeedBoth": "অন্তত ১টি লেজার ও ১টি রত্ন দিন।",
     "buildCopy": "URL কপি",
-    "customLabel": "কাস্টম"
+    "customLabel": "কাস্টম",
+    "confirmClear": "নিশ্চিত?",
+    "tapHint": "খালি ঘরে ট্যাপ: / \\ +"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -959,7 +989,9 @@ const messages = {
     "rulesBody": "Ketuk kotak kosong untuk mengganti cermin (/ \\) dan prisma (+). Cahaya menembus permata dan bercampur saat bersilangan. Cocokkan warna RGB tepat setiap permata.",
     "buildNeedBoth": "Tambahkan minimal 1 laser dan 1 permata.",
     "buildCopy": "Salin URL",
-    "customLabel": "Kustom"
+    "customLabel": "Kustom",
+    "confirmClear": "Yakin?",
+    "tapHint": "Ketuk kotak kosong: / \\ +"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1019,7 +1051,9 @@ const messages = {
     "rulesBody": "Chạm ô trống để đổi gương (/ \\) và lăng kính (+). Ánh sáng xuyên qua đá quý và pha trộn cộng tính khi giao nhau. Ghép đúng màu RGB cho từng viên đá.",
     "buildNeedBoth": "Thêm ít nhất 1 laser và 1 viên đá quý.",
     "buildCopy": "Chép URL",
-    "customLabel": "Tùy chỉnh"
+    "customLabel": "Tùy chỉnh",
+    "confirmClear": "Xác nhận?",
+    "tapHint": "Chạm ô trống: / \\ +"
   },
   "th": {
     "name": "ไทย",
@@ -1079,7 +1113,9 @@ const messages = {
     "rulesBody": "แตะช่องว่างเพื่อสลับกระจก (/ \\) และปริซึม (+) แสงผ่านอัญมณีและผสมสีแบบบวกเมื่อตัดกัน ทำให้ทุกอัญมณีตรงสี RGB ที่กำหนด",
     "buildNeedBoth": "วางเลเซอร์และอัญมณีอย่างน้อยอย่างละ 1 ชิ้น",
     "buildCopy": "คัดลอก URL",
-    "customLabel": "กำหนดเอง"
+    "customLabel": "กำหนดเอง",
+    "confirmClear": "ยืนยัน?",
+    "tapHint": "แตะช่องว่าง: / \\ +"
   }
 };
 

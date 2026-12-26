@@ -788,7 +788,7 @@ const BeamEngine = (() => {
       3: '🟨',
       4: '🟦',
       5: '🟪',
-      6: '🔹',
+      6: '💠',
       7: '⬜'
     };
 
@@ -796,10 +796,10 @@ const BeamEngine = (() => {
       let row = '';
       for (let c = 0; c < puzzle.size; c++) {
         const fx = fixed[r][c];
-        if (fx && fx.t === 'w') row += '▪';
+        if (fx && fx.t === 'w') row += '🧱';
         else if (fx && fx.t === 'g') {
           const hit = trace.gemHits[r][c];
-          row += hit === fx.cMask ? colorTile[fx.cMask] : '◇';
+          row += hit === fx.cMask ? colorTile[fx.cMask] : '🔳';
         } else if (fx && fx.t === 'e') {
           row += colorTile[fx.cMask];
         } else {
@@ -807,7 +807,7 @@ const BeamEngine = (() => {
           const m = trace.cellMask[r][c];
           if (m === 0) row += '⬛';
           else if (popcount(m) >= 2) row += '✨';
-          else row += '▫️';
+          else row += '◽';
         }
       }
       lines.push(row);
